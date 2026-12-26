@@ -541,7 +541,7 @@ pub(crate) fn search_path(kind: &str, text: &str, limit: u32, offset: u32) -> St
 /// # Returns
 ///
 /// The code without separators, in upper case.
-fn normalize_isrc(value: &str) -> String {
+pub(crate) fn normalize_isrc(value: &str) -> String {
     value
         .chars()
         .filter(|character| !matches!(character, '-' | ' '))

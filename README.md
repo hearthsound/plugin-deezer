@@ -1,14 +1,15 @@
 # Hearthsound Deezer catalog plugin
 
-A [Hearthsound](https://github.com/hearthsound) catalog plugin backed by the
-[Deezer public API](https://developers.deezer.com/api). It compiles to a
-WebAssembly component that implements the `catalog` and `artwork` provider
-interfaces, so a Hearthsound server can search Deezer, browse Deezer tracks,
-albums and artists, resolve ISRCs and UPCs to what Deezer holds, and use Deezer
-covers and artist portraits for its artwork layer.
+A [Hearthsound](https://github.com/hearthsound) catalog, artwork and discovery
+plugin backed by the [Deezer public API](https://developers.deezer.com/api) and
+web gateway. It compiles to a WebAssembly component that implements the
+`catalog`, `artwork` and `discovery` provider interfaces, so a Hearthsound
+server can search Deezer, browse Deezer tracks, albums and artists, resolve
+ISRCs and UPCs to what Deezer holds, use Deezer covers and artist portraits for
+its artwork layer, and find similar songs through Deezer's track mix.
 
 The plugin needs no Deezer account and no API key: every endpoint it calls is
-part of the public, unauthenticated API.
+public, unauthenticated.
 
 ## Requirements
 
@@ -29,7 +30,7 @@ The component lands at
 Install the plugin CLI from the SDK repository:
 
 ```console
-cargo install --locked --git https://github.com/hearthsound/plugin-sdk --tag v0.5.0 hearthsound-plugin-cli
+cargo install --locked --git https://github.com/hearthsound/plugin-sdk --tag v0.8.1 hearthsound-plugin-cli
 ```
 
 Then validate the manifest and the component:
@@ -38,7 +39,7 @@ Then validate the manifest and the component:
 hsplugin check
 ```
 
-It prints `ok: app.hearthsound.deezer 0.5.0 (provides catalog, artwork)` on
+It prints `ok: app.hearthsound.deezer 0.6.0 (provides catalog, artwork, discovery)` on
 success.
 
 Finally, build the archive you install on a server:
@@ -47,7 +48,7 @@ Finally, build the archive you install on a server:
 hsplugin pack --out-dir dist
 ```
 
-`dist/app.hearthsound.deezer-0.5.0.hsplugin` contains the manifest and the
+`dist/app.hearthsound.deezer-0.6.0.hsplugin` contains the manifest and the
 component.
 
 ## Tests
@@ -65,8 +66,8 @@ cargo test
 |---|---|---|
 | `baseUrl` | `https://api.deezer.com` | Base URL of the Deezer API. Point it at a mirror or a test double to keep traffic off Deezer. |
 
-The instance requests a `host-http` rate limit of 8 requests per second with a
-burst of 8, which keeps any 5-second window below the 50 requests Deezer
+The instance requests a `host-http` rate limit of 4 requests per second with a
+burst of 4, which keeps any 5-second window below the 50 requests Deezer
 publishes (the host enforces the limit per instance, so run one instance against
 the public API: two instances share the server's per-IP quota without adding
 capacity). The same limiter paces the image requests the server makes on the
@@ -89,6 +90,9 @@ instance's behalf, because they use the instance's HTTP permission.
   pages 100 at a time.
 - An artist's album listing carries no album artist, so the album references it
   returns have no artist credits; every other response reports the artist.
+- Discovery reads Deezer's track mix (`song.getSearchTrackMix`) through the
+  web gateway at `www.deezer.com`: the seed song is found by ISRC or a track
+  search, and an anonymous gateway session is kept per plugin instance.
 - ISRCs are normalized before a lookup (hyphens and spaces removed, upper-cased)
   because Deezer answers a hyphenated code with "no data".
 - Albums are resolved from canonical ids by UPC only, through

@@ -2,16 +2,17 @@
   "manifestVersion": 1,
   "id": "app.hearthsound.deezer",
   "name": "Deezer catalog",
-  "version": "0.5.0",
-  "description": "Search and browse the Deezer public API as a catalog provider, and read its album covers and artist portraits, without an account or an API key.",
+  "version": "0.6.0",
+  "description": "Search and browse the Deezer public API as a catalog provider, read its album covers and artist portraits, and find similar songs through Deezer's song mix, without an account or an API key.",
   "authors": ["Hearthsound contributors"],
   "license": "MIT OR Apache-2.0",
   "homepage": "https://github.com/hearthsound/plugin-deezer",
-  "api": "hearthsound:plugin@0.5.0",
-  "provides": ["catalog", "artwork"],
+  "api": "hearthsound:plugin@0.8.0",
+  "minServerVersion": "0.7.0",
+  "provides": ["catalog", "artwork", "discovery"],
   "permissions": {
     "http": {
-      "hosts": ["api.deezer.com", "*.dzcdn.net", "$config:baseUrl"],
+      "hosts": ["api.deezer.com", "www.deezer.com", "*.dzcdn.net", "$config:baseUrl"],
       "rateLimit": { "perSecond": 4, "burst": 4 }
     }
   },

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Discovery layer: `similar-tracks` reads Deezer's song mix for a seed, finding
+  the song by ISRC or search and keeping an anonymous gateway session. The
+  manifest adds `discovery` and `www.deezer.com`, so the upgrade waits for an
+  administrator's approval.
+
+### Changed
+
+- Build against the `hearthsound:plugin@0.8.0` API (plugin-sdk v0.8.1), which
+  adds the discovery export to the catalog and artwork world.
+
 ## [0.5.0] - 2026-10-27
 
 ### Added

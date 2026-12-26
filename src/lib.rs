@@ -1,18 +1,18 @@
-//! Deezer catalog plugin: a Hearthsound catalog provider over the Deezer
-//! public API.
+//! Deezer catalog plugin: a Hearthsound catalog, artwork and discovery
+//! provider over the Deezer public API and web gateway.
 //!
 //! The plugin needs no account and no key, because every endpoint it uses is
-//! part of Deezer's public API. It implements `lifecycle` (configuration
-//! validation and a health probe), `catalog` (search, entity lookups, artist
-//! listings and ISRC resolution) and `artwork` (album covers and artist
-//! portraits for the server's artwork layer).
+//! public. It implements `lifecycle` (configuration validation and a health
+//! probe), `catalog` (search, entity lookups, artist listings and ISRC
+//! resolution), `artwork` (album covers and artist portraits) and `discovery`
+//! (song mixes from Deezer's web gateway).
 //!
 //! The only instance setting is `baseUrl`, which defaults to the public API and
 //! can be pointed at a mirror or a test double.
 //!
 //! The pure logic sits in public modules ([`url`], [`deezer`], [`map`]); the
-//! binding-coupled glue that drives it - the HTTP transport and the catalog and
-//! artwork operations - stays private.
+//! binding-coupled glue that drives it - the HTTP transport and the catalog,
+//! artwork and discovery operations - stays private.
 //!
 //! # Tests
 //!
@@ -30,15 +30,19 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
-use hearthsound_plugin::catalog_artwork_provider::exports::hearthsound::plugin::artwork::{
+use hearthsound_plugin::catalog_artwork_discovery_provider::exports::hearthsound::plugin::artwork::{
     ArtworkSubject, Guest as ArtworkGuest,
 };
-use hearthsound_plugin::catalog_artwork_provider::exports::hearthsound::plugin::catalog::{
+use hearthsound_plugin::catalog_artwork_discovery_provider::exports::hearthsound::plugin::catalog::{
     Guest as CatalogGuest, SearchQuery, SearchResults,
 };
-use hearthsound_plugin::catalog_artwork_provider::exports::hearthsound::plugin::lifecycle::Guest as LifecycleGuest;
+use hearthsound_plugin::catalog_artwork_discovery_provider::exports::hearthsound::plugin::discovery::{
+    ArtistSeed, GeneratedPlaylist, Guest as DiscoveryGuest, SuggestedArtist, SuggestedTrack,
+    TrackSeed,
+};
+use hearthsound_plugin::catalog_artwork_discovery_provider::exports::hearthsound::plugin::lifecycle::Guest as LifecycleGuest;
 use hearthsound_plugin::types::{
-    Album, AlbumRef, Artist, EntityKind, IdPair, Image, ProviderError, Track,
+    Album, AlbumRef, Artist, EntityKind, IdPair, Image, ProviderError, Track, UserContext,
 };
 
 mod api;
@@ -46,6 +50,7 @@ mod artwork;
 mod catalog;
 pub mod deezer;
 pub mod map;
+mod mix;
 pub mod url;
 
 /// The plugin implementation.
@@ -239,7 +244,61 @@ impl ArtworkGuest for DeezerCatalog {
     }
 }
 
-hearthsound_plugin::export_catalog_artwork_provider!(DeezerCatalog);
+/// Implements the discovery interface.
+impl DiscoveryGuest for DeezerCatalog {
+    fn similar_tracks(
+        _user: Option<UserContext>,
+        seed: TrackSeed,
+        limit: u32,
+    ) -> Result<Vec<SuggestedTrack>, ProviderError> {
+        mix::similar_tracks(&base_url()?, &seed, limit)
+    }
+
+    fn similar_artists(
+        _user: Option<UserContext>,
+        _seed: ArtistSeed,
+        _limit: u32,
+    ) -> Result<Vec<SuggestedArtist>, ProviderError> {
+        Ok(Vec::new())
+    }
+
+    fn artist_top_tracks(
+        _user: Option<UserContext>,
+        _artist: ArtistSeed,
+        _limit: u32,
+    ) -> Result<Vec<SuggestedTrack>, ProviderError> {
+        Ok(Vec::new())
+    }
+
+    fn genre_top_tracks(
+        _user: Option<UserContext>,
+        _genre: String,
+        _limit: u32,
+    ) -> Result<Vec<SuggestedTrack>, ProviderError> {
+        Ok(Vec::new())
+    }
+
+    fn genre_top_artists(
+        _user: Option<UserContext>,
+        _genre: String,
+        _limit: u32,
+    ) -> Result<Vec<SuggestedArtist>, ProviderError> {
+        Ok(Vec::new())
+    }
+
+    fn recommended_tracks(
+        _user: UserContext,
+        _limit: u32,
+    ) -> Result<Vec<SuggestedTrack>, ProviderError> {
+        Ok(Vec::new())
+    }
+
+    fn playlists(_user: UserContext) -> Result<Vec<GeneratedPlaylist>, ProviderError> {
+        Ok(Vec::new())
+    }
+}
+
+hearthsound_plugin::export_catalog_artwork_discovery_provider!(DeezerCatalog);
 
 #[cfg(test)]
 mod tests {
@@ -315,6 +374,27 @@ mod tests {
         let manifest: serde_json::Value =
             serde_json::from_str(include_str!("../manifest.json")).unwrap();
 
-        assert_eq!(manifest["api"], "hearthsound:plugin@0.5.0");
+        assert_eq!(manifest["api"], "hearthsound:plugin@0.8.0");
+    }
+
+    #[test]
+    fn declares_discovery_and_its_gateway_host() {
+        let manifest: serde_json::Value =
+            serde_json::from_str(include_str!("../manifest.json")).unwrap();
+
+        assert!(
+            manifest["provides"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|layer| layer == "discovery")
+        );
+        assert!(
+            manifest["permissions"]["http"]["hosts"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|host| host == "www.deezer.com")
+        );
     }
 }

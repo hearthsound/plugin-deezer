@@ -12,6 +12,43 @@
 
 use serde::Deserialize;
 
+/// One song in the Deezer track-mix gateway response.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct MixSong {
+    /// Deezer song id.
+    #[serde(default, rename = "SNG_ID")]
+    pub sng_id: Option<String>,
+    /// Song title without its version suffix.
+    #[serde(default, rename = "SNG_TITLE")]
+    pub title: Option<String>,
+    /// Version suffix such as `(feat. ...)` or `(Remastered)`.
+    #[serde(default, rename = "VERSION")]
+    pub version: Option<String>,
+    /// Primary artist name, the fallback when `ARTISTS` is absent.
+    #[serde(default, rename = "ART_NAME")]
+    pub artist_name: Option<String>,
+    /// Credited artists.
+    #[serde(default, rename = "ARTISTS")]
+    pub artists: Vec<MixArtist>,
+    /// Album title.
+    #[serde(default, rename = "ALB_TITLE")]
+    pub album_title: Option<String>,
+    /// Duration in seconds, as a decimal string.
+    #[serde(default, rename = "DURATION")]
+    pub duration: Option<String>,
+    /// International Standard Recording Code.
+    #[serde(default, rename = "ISRC")]
+    pub isrc: Option<String>,
+}
+
+/// One credited artist in a Deezer track-mix song.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct MixArtist {
+    /// Artist name.
+    #[serde(default, rename = "ART_NAME")]
+    pub name: Option<String>,
+}
+
 /// A page of results, as returned by every Deezer list endpoint.
 ///
 /// # Example

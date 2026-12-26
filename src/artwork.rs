@@ -17,7 +17,7 @@
 //! segment is empty, which serves a flat black square rather than a portrait;
 //! those entries are left out so a caller never shows one.
 
-use hearthsound_plugin::catalog_artwork_provider::exports::hearthsound::plugin::artwork::ArtworkSubject;
+use hearthsound_plugin::catalog_artwork_discovery_provider::exports::hearthsound::plugin::artwork::ArtworkSubject;
 use hearthsound_plugin::types::{EntityKind, IdPair, Image, ProviderError};
 
 use crate::deezer;
